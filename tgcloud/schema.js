@@ -1,4 +1,4 @@
-import { table, integer, text, index, sql } from "sdk/db";
+import { table, integer, text, boolean, index, sql } from "sdk/db";
 
 export const autocaptionSessions = table("autocaption_sessions", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -42,4 +42,29 @@ export const coverSessions = table("cover_sessions", {
   status: text("status").notNull().default("active"),
   createdAt: integer("created_at", { mode: "timestamp" })
     .default(sql`(unixepoch())`),
+});
+
+export const messageFilters = table("message_filters", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  keyword: text("keyword").notNull().unique(),
+  responseFileId: text("response_file_id").notNull(),
+  mediaType: text("media_type").notNull(),
+  url: text("url").notNull(),
+  createdBy: integer("created_by").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .default(sql`(unixepoch())`),
+});
+
+export const filterGroups = table("filter_groups", {
+  chatId: integer("chat_id").primaryKey(),
+  enabled: boolean("enabled").notNull().default(false),
+});
+
+export const filterSettings = table("filter_settings", {
+  id: integer("id").primaryKey(),
+  databaseChannelId: integer("database_channel_id").notNull(),
+});
+
+export const filterSetupSessions = table("filter_setup_sessions", {
+  userId: integer("user_id").primaryKey(),
 });

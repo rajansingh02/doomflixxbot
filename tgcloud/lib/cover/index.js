@@ -6,6 +6,7 @@ import {
   getActiveCover,
   saveCover,
 } from "./sessions.js";
+import { getFilterSetup } from "../filters/sessions.js";
 
 function getCoverFileId(message) {
   const photo = message.photo?.at(-1);
@@ -24,6 +25,10 @@ function getCoverFileId(message) {
 async function handle(message) {
   const userId = message.from?.id;
   if (!userId) return;
+
+  if (message.chat.type === "private" && await getFilterSetup(userId)) {
+    return;
+  }
 
   const coverFileId = getCoverFileId(message);
 
