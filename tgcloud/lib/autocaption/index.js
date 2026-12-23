@@ -202,6 +202,13 @@ async function handle(message) {
 
   if (!message.from?.id) return;
 
+  if (
+    message.photo?.length ||
+    message.document?.mime_type?.startsWith("image/")
+  ) {
+    return;
+  }
+
   // Backup text command for delivery.
   if (text && isScaptionDoneCommand(text)) {
     const session = await getLatestSession(

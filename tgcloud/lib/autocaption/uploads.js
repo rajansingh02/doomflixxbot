@@ -2,6 +2,10 @@
 import { db } from "sdk";
 import { and, eq } from "sdk/db";
 import { autocaptionFiles } from "../../schema.js";
+import {
+  consumeCover,
+  getActiveCover,
+} from "../cover/sessions.js";
 import { extractEpisodeInfo } from "./parser.js";
 
 function getMediaInfo(message) {
@@ -59,6 +63,13 @@ export async function recordUpload(message, session) {
     return { status: "duplicate" };
   }
 
+  const isCoverableVideo = mediaType === "video" ||
+    (mediaType === "document" &&
+      message.document?.mime_type === "video/mp4");
+  const cover = isCoverableVideo
+    ? await getActiveCover(message.chat.id, message.from.id)
+    : null;
+
   await db
     .insert(autocaptionFiles)
     .values({
@@ -67,12 +78,17 @@ export async function recordUpload(message, session) {
       sourceMessageId: message.message_id,
       fileName,
       fileId,
-      mediaType,
+      mediaType: cover && mediaType === "document" ? "video" : mediaType,
+      coverFileId: cover?.coverFileId || null,
       season: episode.season,
       episode: episode.episode,
       status: "pending",
     })
     .run();
+
+  if (cover) {
+    await consumeCover(cover.id);
+  }
 
   if (episode.season !== session.currentSeason) {
     return {

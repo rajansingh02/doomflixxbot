@@ -23,6 +23,7 @@ export const autocaptionFiles = table("autocaption_files", {
   fileName: text("file_name").notNull(),
   fileId: text("file_id"),
   mediaType: text("media_type"),
+  coverFileId: text("cover_file_id"),
   season: integer("season").notNull(),
   episode: integer("episode").notNull(),
   status: text("status").notNull().default("pending"),

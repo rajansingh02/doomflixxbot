@@ -29,6 +29,9 @@ function mediaGroupItem(file, caption) {
     type: file.mediaType,
     media: file.fileId,
     caption,
+    ...(file.mediaType === "video" && file.coverFileId
+      ? { cover: file.coverFileId }
+      : {}),
   };
 }
 
@@ -204,12 +207,21 @@ export async function deliverBatch(session) {
           file.episode
         );
 
-        await api.copyMessage({
-          chat_id: session.chatId,
-          from_chat_id: file.sourceChatId,
-          message_id: file.sourceMessageId,
-          caption,
-        });
+        if (file.mediaType === "video" && file.coverFileId && file.fileId) {
+          await api.sendVideo({
+            chat_id: session.chatId,
+            video: file.fileId,
+            cover: file.coverFileId,
+            caption,
+          });
+        } else {
+          await api.copyMessage({
+            chat_id: session.chatId,
+            from_chat_id: file.sourceChatId,
+            message_id: file.sourceMessageId,
+            caption,
+          });
+        }
       }
 
       delivered += batch.length;
