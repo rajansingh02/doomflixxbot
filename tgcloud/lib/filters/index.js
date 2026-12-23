@@ -17,6 +17,8 @@ const SET_DATABASE_CHANNEL_COMMAND =
   /^\/setdbchannel(?:@\w+)?(?:\s+(.+))?$/i;
 const ENABLE_FILTERS_COMMAND = /^\/enablex(?:@\w+)?$/i;
 const DISABLE_FILTERS_COMMAND = /^\/disablex(?:@\w+)?$/i;
+const FILTER_REPLY_CAPTION =
+  "If you are not part of private channel kindly ask admin for link";
 
 function getImage(message) {
   const photo = message.photo?.at(-1);
@@ -262,11 +264,13 @@ async function replyToMatchingFilter(message) {
     sentMessage = await api.sendPhoto({
       ...params,
       photo: filter.responseFileId,
+      caption: FILTER_REPLY_CAPTION,
     });
   } else {
     sentMessage = await api.sendDocument({
       ...params,
       document: filter.responseFileId,
+      caption: FILTER_REPLY_CAPTION,
     });
   }
 

@@ -36,7 +36,8 @@ messages in groups.
 When enabled, the bot checks message text and media captions for the text after
 `filter-`, case-insensitively. Filter names may contain spaces and match
 anywhere in the message. If several keywords match, only the longest match
-replies. The reply contains the saved image and an **Open link** button.
+replies. The reply contains the saved image, the caption `If you are not part
+of private channel kindly ask admin for link`, and an **Open link** button.
 
 The bot must be able to receive group messages. Telegram's privacy mode may
 need to be disabled in BotFather unless the bot is an administrator in the
