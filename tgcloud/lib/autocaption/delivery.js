@@ -32,27 +32,69 @@ function mediaGroupItem(file, caption) {
   };
 }
 
-async function deleteSeasonSources(sessionId, season) {
+async function deleteSeasonSources(sessionId, season, token) {
   const files = await getFilesForSeason(sessionId, season);
+  const filesByChat = new Map();
   let failed = 0;
 
   for (const file of files) {
-    try {
-      await api.deleteMessage({
-        chat_id: file.sourceChatId,
-        message_id: file.sourceMessageId,
-      });
-    } catch (error) {
-      failed++;
+    const chatFiles = filesByChat.get(file.sourceChatId) || [];
+    chatFiles.push(file);
+    filesByChat.set(file.sourceChatId, chatFiles);
+  }
 
-      console.error("Source deletion failed:", {
-        fileName: file.fileName,
-        error: error.message,
-      });
+  for (const [chatId, chatFiles] of filesByChat) {
+    for (let offset = 0; offset < chatFiles.length; offset += 100) {
+      const batch = chatFiles.slice(offset, offset + 100);
+
+      try {
+        await api.deleteMessages({
+          chat_id: chatId,
+          message_ids: batch.map((file) => file.sourceMessageId),
+        });
+      } catch (error) {
+        console.error("Bulk source deletion failed; trying files individually:", {
+          chatId,
+          count: batch.length,
+          error: error.message,
+        });
+
+        for (let index = 0; index < batch.length; index++) {
+          const file = batch[index];
+
+          try {
+            await api.deleteMessage({
+              chat_id: file.sourceChatId,
+              message_id: file.sourceMessageId,
+            });
+          } catch (deleteError) {
+            failed++;
+
+            console.error("Source deletion failed:", {
+              fileName: file.fileName,
+              error: deleteError.message,
+            });
+          }
+
+          if ((index + 1) % 10 === 0) {
+            const renewed = await renewDeliveryLock(sessionId, token);
+
+            if (!renewed) {
+              return { failed, lockLost: true };
+            }
+          }
+        }
+      }
+
+      const renewed = await renewDeliveryLock(sessionId, token);
+
+      if (!renewed) {
+        return { failed, lockLost: true };
+      }
     }
   }
 
-  return { failed };
+  return { failed, lockLost: false };
 }
 
 export async function deliverBatch(session) {
@@ -85,8 +127,18 @@ export async function deliverBatch(session) {
 
       const cleanup = await deleteSeasonSources(
         session.id,
-        session.currentSeason
+        session.currentSeason,
+        token
       );
+
+      if (cleanup.lockLost) {
+        return {
+          delivered: 0,
+          total: seasonFiles.length,
+          complete: false,
+          error: "Delivery lock was lost. Send /scaptiond to retry remaining files.",
+        };
+      }
 
       if (seasonFiles.length === 0) {
         await releaseDeliveryLock(session.id, token);
@@ -182,8 +234,18 @@ export async function deliverBatch(session) {
     // All copies succeeded. Now delete the original uploads.
     const cleanup = await deleteSeasonSources(
       session.id,
-      session.currentSeason
+      session.currentSeason,
+      token
     );
+
+    if (cleanup.lockLost) {
+      return {
+        delivered,
+        total: files.length,
+        complete: false,
+        error: "Delivery lock was lost. Send /scaptiond to retry remaining files.",
+      };
+    }
 
     const completed = await completeDeliveryLock(session.id, token);
 
