@@ -32,6 +32,9 @@ function mediaGroupItem(file, caption) {
     ...(file.mediaType === "video" && file.coverFileId
       ? { cover: file.coverFileId }
       : {}),
+    ...(file.mediaType === "video"
+      ? { show_caption_above_media: true }
+      : {}),
   };
 }
 
