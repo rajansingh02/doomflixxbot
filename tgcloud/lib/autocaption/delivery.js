@@ -18,9 +18,6 @@ function mediaGroupKind(file) {
   if (file.mediaType === "document" || file.mediaType === "audio") {
     return file.mediaType;
   }
-  if (file.mediaType === "photo" || file.mediaType === "video") {
-    return "visual";
-  }
   return null;
 }
 
@@ -29,12 +26,6 @@ function mediaGroupItem(file, caption) {
     type: file.mediaType,
     media: file.fileId,
     caption,
-    ...(file.mediaType === "video" && file.coverFileId
-      ? { cover: file.coverFileId }
-      : {}),
-    ...(file.mediaType === "video"
-      ? { show_caption_above_media: true }
-      : {}),
   };
 }
 
@@ -176,7 +167,7 @@ export async function deliverBatch(session) {
       };
     }
 
-    // Albums are limited to 10 compatible media items; older uploads fall back to copyMessage.
+    // Batch documents and audio; send videos individually so each keeps its caption.
     for (let index = 0; index < files.length;) {
       const kind = mediaGroupKind(files[index]);
       let end = index + 1;
